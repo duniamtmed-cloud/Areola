@@ -12,22 +12,36 @@
 @media (orientation:landscape){
   html,body{min-height:100%;height:100%;}
   .app{max-width:none;width:100%;min-height:100dvh;padding:12px 18px;display:flex;flex-direction:column;}
-  .workspace{display:grid;grid-template-columns:minmax(220px,27vw) minmax(0,1fr);gap:16px;align-items:start;}
-  .sidebar{min-width:0;position:sticky;top:8px;align-self:start;max-height:calc(100dvh - 24px);overflow-y:auto;}
-  .study-column{min-width:0;max-height:calc(100dvh - 24px);overflow-y:auto;}
+  .workspace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;height:calc(100dvh - 24px);min-height:0;}
+  .sidebar,.study-column,.right-column{min-width:0;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding:0 3px 12px;}
+  .sidebar{position:sticky;top:8px;align-self:start;}
+  .study-column{height:100%;}
+  .right-column{position:sticky;top:8px;align-self:start;}
   .sidebar .hero img{max-width:100%;height:auto;object-fit:contain;}
+  .right-column .card{padding:12px;margin:0 0 12px}
+  .calendar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+  .calendar-head button{border:1px solid var(--line);background:white;border-radius:8px;padding:5px 9px;color:var(--ink)}
+  .calendar-title{font-weight:700;font-size:14px;text-transform:capitalize}
+  .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+  .calendar-weekday{font-size:10px;color:var(--muted);padding:3px 0}
+  .calendar-day{border:1px solid transparent;background:white;border-radius:8px;min-width:0;padding:6px 0;font:12px system-ui;color:var(--ink);position:relative}
+  .calendar-day.other{opacity:.3}.calendar-day.selected{background:#fff0f7;border-color:#c18ab1;font-weight:800}.calendar-day.has-activity:after{content:'';position:absolute;width:4px;height:4px;border-radius:50%;background:#79b98c;bottom:2px;left:calc(50% - 2px)}
+  .goal-list{display:flex;flex-direction:column;gap:7px;margin:8px 0}.goal-row{display:flex;align-items:center;gap:6px;font-size:12px}.goal-row input[type=checkbox]{accent-color:#79b98c}.goal-row input[type=text]{min-width:0;flex:1;border:1px solid var(--line);border-radius:8px;padding:7px;font:12px system-ui;background:#fff;color:var(--ink)}.goal-row.done input[type=text]{text-decoration:line-through;opacity:.65}.goal-delete{border:0;background:transparent;color:var(--muted);font-size:17px;padding:2px 5px}
+  .goal-add{display:flex;gap:5px}.goal-add input{min-width:0;flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;font:12px system-ui}.goal-add button{border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px 9px}
+  .day-activity{font-size:12px;line-height:1.4}.day-activity-item{padding:6px 0;border-bottom:1px solid var(--line)}.day-activity-item:last-child{border:0}
 }
 @media (orientation:portrait){
   .workspace{display:block}
   .sidebar,.study-column{max-height:none;overflow:visible;position:static}
 }
 /* Respaldo para navegadores Android que reportan mal orientation:landscape. */
-html.is-landscape .workspace{display:grid;grid-template-columns:minmax(220px,27vw) minmax(0,1fr);gap:16px;align-items:start}
+html.is-landscape .workspace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;height:calc(100dvh - 24px);min-height:0}
 html.is-landscape .app{max-width:none;width:100%;min-height:100dvh;padding:12px 18px;display:flex;flex-direction:column}
-html.is-landscape .sidebar{min-width:0;position:sticky;top:8px;align-self:start;max-height:calc(100dvh - 24px);overflow-y:auto}
-html.is-landscape .study-column{min-width:0;max-height:calc(100dvh - 24px);overflow-y:auto}
+html.is-landscape .sidebar,html.is-landscape .study-column,html.is-landscape .right-column{min-width:0;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding:0 3px 12px}
+html.is-landscape .sidebar,html.is-landscape .right-column{position:sticky;top:8px;align-self:start}
+html.is-landscape .study-column{height:100%}
 html.is-portrait .workspace{display:block}
-html.is-portrait .sidebar,html.is-portrait .study-column{max-height:none;overflow:visible;position:static}
+html.is-portrait .sidebar,html.is-portrait .study-column,html.is-portrait .right-column{max-height:none;overflow:visible;position:static}
 </style></head><body><main class="app">
 <section id="installHelp" class="card" style="display:none;text-align:center">
 <b>Instala Areola en tu móvil</b><p class="tag">Abre el menú del navegador y pulsa «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
@@ -46,8 +60,25 @@ html.is-portrait .sidebar,html.is-portrait .study-column{max-height:none;overflo
 <section class="card"><h2>Asignaturas</h2><div class="subjects" id="subjects"></div></section>
 <section class="card"><h2 id="subjectname">Digestivo</h2><div class="tag" id="subpercent">Progreso de la asignatura</div><div class="bar"><div class="fill" id="subbar"></div></div><input class="search" id="search" placeholder="Buscar tema…" style="margin-top:14px"><div id="topics"></div></section>
 </section>
+<aside class="right-column">
+  <section class="card">
+    <h2>Metas del día</h2>
+    <div class="tag" id="goalsDateLabel"></div>
+    <div class="goal-list" id="goalList"></div>
+    <div class="goal-add"><input id="newGoal" type="text" placeholder="Añadir una meta…"><button type="button" id="addGoal">＋</button></div>
+  </section>
+  <section class="card">
+    <h2>Calendario</h2>
+    <div class="calendar-head"><button type="button" id="prevMonth" aria-label="Mes anterior">‹</button><div class="calendar-title" id="calendarTitle"></div><button type="button" id="nextMonth" aria-label="Mes siguiente">›</button></div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </section>
+  <section class="card">
+    <h2 id="activityTitle">Vueltas del día</h2>
+    <div class="day-activity" id="dayActivity"><span class="tag">Selecciona un día para consultar lo que has marcado.</span></div>
+  </section>
+</aside>
 </div>
-<div class="foot">Las marcas se guardan en este navegador y dispositivo. Cada tema tiene siete casillas. Canciones: títulos y artistas, sin letras.</div>
+<div class="foot">Las marcas se guardan en este navegador y dispositivo. Cada tema tiene sus vueltas correspondientes. Canciones: títulos y artistas, sin letras.</div>
 <dialog id="noteDialog" class="note-dialog">
   <h2 id="noteTitle">Notas de la vuelta</h2>
   <p class="tag">Apunta qué has hecho, qué te ha costado o qué quieres repasar en esta vuelta.</p>
@@ -57,9 +88,9 @@ html.is-portrait .sidebar,html.is-portrait .study-column{max-height:none;overflo
 </main>
 <script>
 const subjects=[
-{name:"Digestivo",color:"#57a66d",topics:["1. Repàs anatòmic. Malformacions, traumatismes, infeccions i tumors.","2. Patologia herniària 1.","3. Patologia herniària 2.","4. Patologia quirúrgica esofàgica 1.","5. Patologia esofàgica. Disfàgia motora.","6. Patologia diafragmàtica.","7. Gastritis. Úlcera pèptica.","8. Hemorràgia digestiva alta, baixa i de budell prim.","9. Patologia quirúrgica gàstrica.","9 BIS. Patologia quirúrgica gàstrica.","10. Malalties malabsortives.","11. Malaltia crònica inflamatòria intestinal: Crohn i colitis ulcerosa. Colitis microscòpica.","12. Pòlips de colon. Dispèpsia funcional i síndrome del budell irritable.","13. Patologia quirúrgica de l'intestí prim i apèndix.","14. Patologia quirúrgica benigna del còlon.","15. Càncer de còlon I.","16. Càncer de còlon II.","17. Càncer de recte.","18. Malformacions i traumatismes anorectals. Cossos estranys. Abscessos i fístules. Quist pilonidal. Prolapse. Hemorroides. Fissura i càncer d'anus.","19. Malformacions anorectals 2. Traumatismes, cossos estranys, patologia infecciosa anal, prolapse, hemorroides, fissura i càncer d'anus.","20. Abdomen agut I.","21. Patologia urgent esofagogàstrica.","22. Oclusió intestinal.","23. Isquèmia intestinal.","24. Traumatismes abdominals.","25. Hipertensió portal. Hemorràgia digestiva per trencament de varius esofagogàstriques.","26. Hepatitis medicamentoses i tòxiques. Fetge i alcohol.","27. Hepatitis aguda.","28. Hepatitis crònica.","29. Cirrosi hepàtica: etiologia, clínica, diagnòstic, complicacions i pronòstic.","30. Cirrosi hepàtica: tractament. Malalties metabòliques del fetge.","31. Malalties colestàsiques cròniques, vasculars del fetge i fibrosi hepàtica.","32. Afectació digestiva a la fibrosi quística.","33. Litiasi biliar.","34. Formes especials de pancreatitis crònica i aspectes no quirúrgics de la colangitis aguda.","35. Coledocolitiasis.","36. Pancreatitis aguda.","37. Pancreatitis crònica.","38. Complicacions de les pancreatitis aguda i crònica.","39. Pancreatitis aguda i crònica. Tractament quirúrgic.","40. Tumors hepàtics benignes. Abscessos hepàtics. Quist hidatídic.","41. Tumors hepàtics malignes: metàstasis hepàtiques.","42. Hepatocarcinoma i colangiocarcinoma intrahepàtic.","43. Trasplantaments digestius.","44. Neoplàsia de vies biliars.","45. Neoplàsia de pàncrees i de melsa.","46 BIS. Resum patologia hepatobiliopancreàtica."]},
+{name:"Digestivo",color:"#57a66d",topics:["Repàs anatòmic. Malformacions, traumatismes, infeccions i tumors. Dr. Villalobos","Patologia herniària","Patologia quirúrgica esofàgica","Patologia esofàgica. Disfàgia motora.","Patologia diafragmàtica","Gastritis. Úlcera pèptica. Dispèpsia funcional y Trastorns funcionals digestius: síndrome del budell irritable.","Hemorràgia digestiva alta, baixa i de budell prim","Patologia quirúrgica gàstrica","Malalties malabsortives","Malaltia crònica inflamatòria intestinal (Malaltia de Crohn i Colitis ulcerosa). Colitis microscòpica.","Pòlips de colon.","Patologia quirúrgica de l'intestí prim i apèndix","Patologia quirúrgica benigna del còlon.","Càncer de còlon","Càncer de recte","Malformacions anorectals. Traumatismes anorectals. Cossos estranys. Patologia infecciosa anal: abscessos i fístules anorectals. Quist pilonidal. Prolapse anorectal. Hemorroides. Fissura d' anus. Càncer d' anus.","Abdomen agut","Patologia urgent esofagogàstrica","Oclusió intestinal","Isquèmia intestinal","Traumatismes abdominals","Hipertensió portal. Hemorràgia digestiva per trencament de varices esofagogàstriques","Hepatitis medicamentoses i tòxiques. Fetge i alcohol.","Hepatitis aguda.","Hepatitis crònica.","Cirrosi hepàtica: etiologia, clínica, diagnòstic, complicacions i pronòstic","Cirrosi hepàtica: tractament. Malalties metabòliques del fetge","Malalties colestàsiques cròniques del fetge. Malalties vasculars del fetge. Fibrosi hepàtica","Afectació digestiva a la Fibrosi Quística","Litiasi Biliar","Formes especials de pancreatitis crònica: pancreatitis incipient, pancreatitis del solc i pancreatitis autoimmune i Aspectes no quirúrgics de la colangitis aguda.","Coledocolitiasis","Pancreatitis aguda","Pancreatitis crònica","Complicacions de les Pancreatitis aguda i crònica","Pancreatitis aguda i crònica. Tractament quirúrgic","Tumors hepàtics benignes; Abscessos hepàtics. Quist hidatídic.","Tumors hepàtics malignes: Metàstasi hepàtiques","Tumors hepàtics malignes: Hepatocarcinoma i Colangiocarcinoma intrahepàtic","Trasplantaments digestius","Neoplàsia de vies biliars","Neoplàsia de pàncrees i de melsa.","Resum patologia Hepatobiliopancreàtica","Seminari 1 sobre trastorns funcionals digestius i úlcera pèptica","Seminari 2 sobre diarrea crònica i hemorràgia digestiva baixa","Seminari 3 sobre hepatitis crònica i cirrosi hepàtica"]},
 {name:"Rayos",color:"#d4ae35",topics:["1.1 Introducció a l’assignatura i a l’especialitat de Radiologia","1.2 Proves d’imatge: Ecografia","1.3 Proves d’imatge: Radiologia simple (RX)","1.4 Proves d’imatge: Tomografia computada (TC)","1.5 Proves d’imatge: Ressonància magnètica (RM)","1.6 Semiologia bàsica i anatomia toràcica – I","1.7 Semiologia bàsica i anatomia toràcica – II","1.8 Introducció a la patologia mamària","1.9 Semiologia bàsica i anatomia abdominal – I","1.10 Semiologia bàsica i anatomia abdominal – II","1.11 Semiologia bàsica i anatomia neurològica – I","1.12 Semiologia bàsica i anatomia neurològica – II","1.13 Semiologia bàsica i anatomia neurològica – III","1.14 Semiologia bàsica i anatomia musculoesquelètica – I","1.15 Semiologia bàsica i anatomia musculoesquelètica – II","1.16 Intervencionisme vascular, no vascular i medicina nuclear","2.1 Introducció a la radiobiologia","2.2 Principis de radioprotecció","2.3 Radiobiologia aplicada a l’Oncologia Radioteràpica","2.4 Radioprotecció en la pràctica clínica"]},
-{name:"Onco",color:"#d77bab",topics:["Introducció a l’oncologia","Tumors hereditaris","Oncologia dels tumors renals","Oncologia del càncer de pròstata","Oncologia dels tumors de testicle i bufeta urinària","Oncologia del càncer d’esòfag","Oncologia del càncer d’estómac","Oncologia del càncer de còlon","Oncologia del càncer de recte","Oncologia de l’hepatocarcinoma, colangiocarcinoma i tumors de vesícula biliar","Oncologia del càncer de pàncrees, GIST i tumors neuroendocrins","Oncologia del tumor d’origen desconegut","Oncologia del càncer de pulmó","Oncologia del càncer de mama","Oncologia del càncer de cèrvix","Oncologia del càncer d’endometri","Oncologia del càncer d’ovari","Oncologia dels tumors del sistema nerviós central","Oncologia dels tumors de cap i coll","Sarcomes i tumors cutanis","Patologia benigna","Radioteràpia pal·liativa","Cures pal·liatives: principis generals","Dolor oncològic","Símptomes digestius","Símptomes respiratoris","Situació agònica","Símptomes emocionals","Atenció al patiment del pacient i de la família."]},
+{name:"Onco",color:"#d77bab",topics:["Introducció a l’oncologia","Tumors hereditaris","Oncologia dels tumors renals","Oncologia del càncer de pròstata","Oncologia dels tumors de testicle","Oncologia del càncer de bufeta urinària","Oncologia del càncer d’esòfag","Oncologia del càncer d’estómac","Oncologia del càncer de còlon","Oncologia del càncer de recte","Oncologia de l’hepatocarcinoma, colangiocarcinoma i tumors de vesícula biliar","Oncologia del càncer de pàncrees, GIST i tumors neuroendocrins","Oncologia del tumor d’origen desconegut","Oncologia del càncer de pulmó","Oncologia del càncer de mama","Oncologia del càncer de cèrvix","Oncologia del càncer d’endometri","Oncologia del càncer d’ovari","Oncologia dels tumors del sistema nerviós central","Oncologia dels tumors de cap i coll","Sarcomes i tumors cutanis","Patologia benigna","Radioteràpia pal·liativa","Cures pal·liatives: principis generals","Dolor oncològic","Símptomes digestius","Símptomes respiratoris","Situació agònica","Símptomes emocionals","Atenció al patiment del pacient i de la família."]},
 {name:"Urgencias",color:"#d75d58",topics:["1. Introducció a la medicina d'urgències. Sistemes d'urgències. Història clínica i valoració de la gravetat.","2. Monitorització de constants vitals. Fluidoteràpia i sèrums a urgències.","3. Maneig de la via aèria. Oxigenoteràpia. Dispnea. Insuficiència respiratòria aguda. MPOC aguditzada i asma.","4. Pacient en xoc: hipovolèmic, cardiogènic, distributiu i obstructiu. Maneig inicial.","5. Dolor toràcic. Cardiopatia isquèmica aguda. Codi infart.","6. Trastorns del ritme: bradiarítmies i taquiarítmies.","7. Febre. Sèpsi i xoc sèptic. Codi sèpsia.","8. Síncope. Maneig inicial. Crisi hipertensiva.","9. Urgències metabòliques i endocrinològiques: hipoglucèmia, cetoacidosi diabètica i estat hiperosmolar.","10. Insuficiència renal aguda i hiperpotassèmia.","11. Dolor abdominal agut. Abdomen agut.","12. Hemorràgia digestiva.","13. Urgències neurològiques (I): codi ictus.","14. Urgències neurològiques (II): alteració del nivell de consciència, cefalees i crisis comicials.","15. Reanimació cardiopulmonar bàsica a l'adult.","16. Reanimació cardiopulmonar avançada a l'adult.","17. Atenció inicial al pacient politraumatitzat.","18. Traumatisme cranioencefàlic i lesió medul·lar.","19. Patologia vascular urgent.","20. Ecografia clínica a urgències.","21. Intoxicacions agudes: maneig inicial i intoxicacions freqüents (alcohol, cocaïna, benzodiazepines, opioides i paracetamol).","22. Pacient geriàtric als serveis d'urgències.","23. Urgències extrahospitalàries, medicina de muntanya i medi natural."]},
 {name:"Nefro-Uro",color:"#dd873e",topics:["NFR1. Insuficiència Renal Aguda (1): etiologia, fisiopatologia i anatomia patològica","NFR2. Insuficiència Renal Aguda (2): clínica, diagnòstic diferencial, pronòstic i tractament","NFR3. Generalitats glomerulonefritis. Fisiopatologia de la síndrome nefròtica","NFR4. Síndrome nefròtica per lesions mínimes. Glomeruloesclerosis segmentària i focal. Nefropatia membranosa","NFR5. Nefropatia IgA i Púrpura de Schönlein-Henoch. Síndrome nefrítica","NFR6. Glomerulonefritis mesangiocapilar i crioglobulinèmia","NFR7. Glomerulonefritis ràpidament progressiva. Afectació renal a les vasculitis","NFR8. Glomerulopaties secundàries. Nefropatia lúpica","NFR9. Malaltia Renal Crònica: etiologia i fisiopatologia","NFR10. Malaltia Renal Crònica: clínica de la síndrome urèmica","NFR11. Tractament substitutiu renal: diàlisi i trasplantament renal","NFR12. Malalties tubulars renals: Fanconi, acidosi tubular renal, Bartter i diabetis insípida nefrogènica","NFR13. Nefropatia diabètica","NFR14. Nefropatia del mieloma i amiloïdosi. Nefropatia per cadenes lleugeres. Glomerulonefritis immunotactoide i fibril·lar","NFR15. Malaltia de les artèries i venes renals. Hipertensió vasculorenal i nefropatia isquèmica. Nefroangioesclerosi","NFR16. Malaltia renal en l'embaràs","NFR17. Microangiopatia trombòtica i síndrome hemolític urèmic","NFR18. Malalties renals hereditàries","NFR19. Nefropaties tubulointersticials i tòxiques","URO1. Uropatia obstructiva","URO2. Litiasi renal","URO3. HBP / símptomes del tracte urinari inferior","URO4. Patologia infecciosa i inflamatòria","URO5. Urologia infantil","URO6. Infertilitat masculina","URO7. Trastorns d'erecció i ejaculació","URO8. Neoplàsia testicular i peniana","URO9. Neoplàsia de pròstata","URO10. Neoplàsia renal","URO11. Neoplàsia urotelial","URO12. Urgències urològiques","URO13. Urologia funcional i incontinència","URO14. Casos clínics"]},
 {name:"Farma",color:"#9b82d0",topics:["Tema 18: farmacologia colinèrgica: agonistes.","Tema 19: farmacologia colinèrgica: antagonistes.","Tema 20: farmacoteràpia antidepressiva.","Tema 21: farmacoteràpia antipsicòtica.","Tema 22: farmacologia relacionada amb els neurotransmissors excitatoris i inhibitoris.","Tema 24: farmacoteràpia antiepilèptica.","Tema 25: farmacoteràpia de l’anestèsia, local i general.","Tema 26: farmacologia dels opiacis i els cannabinoides.","Tema 27: farmacoteràpia de la migranya.","Tema 28: farmacoteràpia de les malalties neurodegeneratives: Parkinson i Alzheimer."]}
@@ -206,11 +237,38 @@ jokes.unshift(
   "La neurona intentando transmitir el potencial de acción mientras tú intentas transmitir el tema a tu memoria."
  ]]
 );
-const key="areolaTracker_v3";let state={};try{state=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}let selected=0;
+const key="areolaTracker_v3";let state={};try{state=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
+const goalsKey="areola_daily_goals_v1";let dailyGoals={};try{dailyGoals=JSON.parse(localStorage.getItem(goalsKey)||"{}")}catch(e){}
+const localDateKey=(d)=>{let y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return `${y}-${m}-${day}`};
+let selectedDay=localDateKey(new Date()),calendarMonth=new Date();calendarMonth.setDate(1);
+const saveGoals=()=>localStorage.setItem(goalsKey,JSON.stringify(dailyGoals));
+let selected=0;
 const $=id=>document.getElementById(id),save=()=>localStorage.setItem(key,JSON.stringify(state)),k=(s,i)=>s+"_"+i;
-function get(s,i){return state[k(s,i)]||{rounds:Array(7).fill(false)}}
+function dateLabel(key){let [y,m,d]=key.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+function renderGoals(){let items=dailyGoals[selectedDay]||[];$("goalsDateLabel").textContent=dateLabel(selectedDay);$("goalList").innerHTML=items.map((g,i)=>`<div class="goal-row ${g.done?"done":""}"><input type="checkbox" data-goal-check="${i}" ${g.done?"checked":""}><input type="text" data-goal-text="${i}" value="${escapeHTML(g.text||"")}" aria-label="Meta ${i+1}"><button class="goal-delete" type="button" data-goal-delete="${i}" aria-label="Eliminar meta">×</button></div>`).join("")||'<span class="tag">Aún no has añadido metas.</span>';
+ document.querySelectorAll("[data-goal-check]").forEach(el=>el.onchange=()=>{items[+el.dataset.goalCheck].done=el.checked;dailyGoals[selectedDay]=items;saveGoals();renderGoals()});
+ document.querySelectorAll("[data-goal-text]").forEach(el=>el.onchange=()=>{items[+el.dataset.goalText].text=el.value;dailyGoals[selectedDay]=items;saveGoals();renderCalendar()});
+ document.querySelectorAll("[data-goal-delete]").forEach(el=>el.onclick=()=>{items.splice(+el.dataset.goalDelete,1);dailyGoals[selectedDay]=items;saveGoals();renderGoals();renderCalendar()});
+}
+function roundsOnDay(day){let found=[];for(const subj of subjects){subj.topics.forEach((topic,i)=>{let d=get(subj.name,i);(d.roundDates||[]).forEach((date,j)=>{if(date===day)found.push({subject:subj.name,topic,round:j+1})})})}return found}
+function renderActivity(){let found=roundsOnDay(selectedDay);$("activityTitle").textContent="Vueltas · "+new Date(...selectedDay.split("-").map((v,i)=>i===1?Number(v)-1:Number(v))).toLocaleDateString("es-ES",{day:"numeric",month:"short"});$("dayActivity").innerHTML=found.length?found.map(x=>`<div class="day-activity-item"><b>${escapeHTML(x.subject)}</b> · ${escapeHTML(x.topic)}<div class="tag">Vuelta ${x.round}</div></div>`).join(""):'<span class="tag">No hay vueltas registradas en este día.</span>'}
+function renderCalendar(){let y=calendarMonth.getFullYear(),m=calendarMonth.getMonth();$("calendarTitle").textContent=calendarMonth.toLocaleDateString("es-ES",{month:"long",year:"numeric"});let first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate();let cells=[];["L","M","X","J","V","S","D"].forEach(x=>cells.push(`<div class="calendar-weekday">${x}</div>`));for(let i=0;i<42;i++){let dayNum,dt,other=false;if(i<offset){dayNum=prevDays-offset+i+1;dt=new Date(y,m-1,dayNum);other=true}else if(i>=offset+days){dayNum=i-offset-days+1;dt=new Date(y,m+1,dayNum);other=true}else{dayNum=i-offset+1;dt=new Date(y,m,dayNum)}let keyDate=localDateKey(dt),has=roundsOnDay(keyDate).length>0||!!(dailyGoals[keyDate]&&dailyGoals[keyDate].length);cells.push(`<button type="button" class="calendar-day ${other?"other":""} ${keyDate===selectedDay?"selected":""} ${has?"has-activity":""}" data-calendar-day="${keyDate}">${dayNum}</button>`)}$("calendarGrid").innerHTML=cells.join("");document.querySelectorAll("[data-calendar-day]").forEach(b=>b.onclick=()=>{selectedDay=b.dataset.calendarDay;let [yy,mm]=selectedDay.split("-").map(Number);calendarMonth=new Date(yy,mm-1,1);renderCalendar();renderGoals();renderActivity()})}
+$("prevMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar()};$("nextMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar()};
+function addDailyGoal(){let v=$("newGoal").value.trim();if(!v)return;if(!dailyGoals[selectedDay])dailyGoals[selectedDay]=[];dailyGoals[selectedDay].push({text:v,done:false});$("newGoal").value="";saveGoals();renderGoals();renderCalendar()}
+$("addGoal").onclick=addDailyGoal;$("newGoal").addEventListener("keydown",e=>{if(e.key==="Enter")addDailyGoal()});
+
+// Migración única: al insertar Oncología de vejiga tras testículo, desplaza los datos
+// de los temas posteriores para conservar vueltas y notas ya guardadas.
+if(!state._oncoBladderSplitV1){
+ for(let i=40;i>=5;i--){const oldKey="Onco_"+i;if(Object.prototype.hasOwnProperty.call(state,oldKey))state["Onco_"+(i+1)]=state[oldKey];}
+ delete state.Onco_5;
+ state._oncoBladderSplitV1=true;
+ try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}
+}
+function roundCount(s,i){return s.name==="Digestivo" && i>=43 ? 3 : 7}
+function get(s,i){let d=state[k(s,i)]||{rounds:Array(roundCount(s,i)).fill(false)};let count=roundCount(s,i);if(!Array.isArray(d.rounds))d.rounds=Array(count).fill(false);if(d.rounds.length>count)d.rounds=d.rounds.slice(0,count);while(d.rounds.length<count)d.rounds.push(false);return d}
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function total(){return subjects.reduce((a,s)=>a+s.topics.length*7,0)}
+function total(){return subjects.reduce((a,s)=>a+s.topics.reduce((b,t,i)=>b+roundCount(s,i),0),0)}
 function done(){return subjects.reduce((a,s)=>a+s.topics.reduce((b,t,i)=>b+get(s.name,i).rounds.filter(Boolean).length,0),0)}
 function pct(x){return Math.round(x*100)}
 function jokeFor(s,t,i){
@@ -229,14 +287,14 @@ function jokeFor(s,t,i){
 }
 function showMessage(msg,song){$("moodline").textContent=cleanAdvice(msg);if(song){$("songbox").style.display="block";$("song").textContent=song[0]+" — "+song[1];$("songwhy").textContent=song[2]}}
 function render(){let n=done(),t=total(),p=pct(n/t);$("pct").textContent=p+"%";$("globalbar").style.width=p+"%";
-$("subjects").innerHTML=subjects.map((s,i)=>{let d=s.topics.reduce((a,x,j)=>a+get(s.name,j).rounds.filter(Boolean).length,0),q=pct(d/(s.topics.length*7));const logos={"Digestivo":"🫁","Rayos":"☢️","Radiología":"☢️","Onco":"🎗️","Oncología":"🎗️","Urgencias":"🚨","Nefro-Uro":"🫘","Nefro":"🫘","Farma":"💊"};
+$("subjects").innerHTML=subjects.map((s,i)=>{let d=s.topics.reduce((a,x,j)=>a+get(s.name,j).rounds.filter(Boolean).length,0),q=pct(d/s.topics.reduce((a,t,j)=>a+roundCount(s,j),0));const logos={"Digestivo":"🫁","Rayos":"☢️","Radiología":"☢️","Onco":"🎗️","Oncología":"🎗️","Urgencias":"🚨","Nefro-Uro":"🫘","Nefro":"🫘","Farma":"💊"};
 const edges={"Digestivo":"#397b4c","Rayos":"#987100","Radiología":"#987100","Onco":"#b34d78","Oncología":"#b34d78","Urgencias":"#bd443e","Nefro-Uro":"#ad5e24","Nefro":"#ad5e24","Farma":"#64518f"};
 const pale={"Digestivo":"#e8f4e9","Rayos":"#fff5ce","Radiología":"#fff5ce","Onco":"#fbe7ef","Oncología":"#fbe7ef","Urgencias":"#fde9e7","Nefro-Uro":"#f9eadc","Nefro":"#f9eadc","Farma":"#f0ebff"};
 return `<button class="subject ${selected===i?"active":""} ${s.name==="Farma"?"farma":""}" data-sub="${i}" style="--c:${s.color};--edge:${edges[s.name]||s.color};--pale:${pale[s.name]||"#f5f5f5"}"><b><span aria-hidden="true" style="font-size:23px;vertical-align:middle;margin-right:9px">${logos[s.name]||"📚"}</span>${s.name}</b><small>${q}% completado</small></button>`}).join("");
 document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{selected=+b.dataset.sub;render()});
-let s=subjects[selected],sd=s.topics.reduce((a,x,j)=>a+get(s.name,j).rounds.filter(Boolean).length,0),sp=pct(sd/(s.topics.length*7));$("subjectname").textContent=s.name;$("subpercent").textContent=sp+"% de progreso";$("subbar").style.width=sp+"%";
+let s=subjects[selected],sd=s.topics.reduce((a,x,j)=>a+get(s.name,j).rounds.filter(Boolean).length,0),sp=pct(sd/s.topics.reduce((a,t,j)=>a+roundCount(s,j),0));$("subjectname").textContent=s.name;$("subpercent").textContent=sp+"% de progreso";$("subbar").style.width=sp+"%";
 let q=$("search").value.toLowerCase();$("topics").innerHTML=s.topics.map((t,i)=>({t,i})).filter(x=>x.t.toLowerCase().includes(q)).map(({t,i})=>{let d=get(s.name,i),c=d.rounds.filter(Boolean).length;return `<div class="topic"><div class="topic-title">${escapeHTML(t)}</div><div class="rounds">${d.rounds.map((v,j)=>{let note=(d.notes&&d.notes[j])||"";return `<span class="round-wrap"><button class="round ${v?"done":""}" data-topic="${i}" data-round="${j}" aria-label="Vuelta ${j+1} ${v?"hecha":"pendiente"}">${v?"✓":j+1}</button><button class="note-btn ${note.trim()?"has-note":""}" data-note-topic="${i}" data-note-round="${j}" aria-label="Notas de la vuelta ${j+1}" title="Notas de la vuelta ${j+1}">${note.trim()?"📝":"＋"}</button></span>`}).join("")}</div></div>`}).join("")||'<p class="tag">No hay temas con esa búsqueda.</p>';
-document.querySelectorAll("[data-topic]").forEach(b=>b.onclick=()=>{let i=+b.dataset.topic,j=+b.dataset.round,d=get(s.name,i);if(d.rounds[j]){d.rounds[j]=false;state[k(s.name,i)]=d;save();render();return}d.rounds[j]=true;state[k(s.name,i)]=d;save();render();let line=jokeFor(s.name,s.topics[i],j);showMessage(line);});
+document.querySelectorAll("[data-topic]").forEach(b=>b.onclick=()=>{let i=+b.dataset.topic,j=+b.dataset.round,d=get(s.name,i);if(!Array.isArray(d.roundDates))d.roundDates=[];if(d.rounds[j]){d.rounds[j]=false;d.roundDates[j]=null;state[k(s.name,i)]=d;save();render();renderCalendar();renderActivity();return}d.rounds[j]=true;d.roundDates[j]=localDateKey(new Date());state[k(s.name,i)]=d;save();selectedDay=d.roundDates[j];calendarMonth=new Date();calendarMonth.setDate(1);render();renderCalendar();renderGoals();renderActivity();let line=jokeFor(s.name,s.topics[i],j);showMessage(line);});
  document.querySelectorAll("[data-note-topic]").forEach(b=>b.onclick=()=>openRoundNote(s.name,+b.dataset.noteTopic,+b.dataset.noteRound));
 }
 let noteTarget=null;
@@ -258,7 +316,7 @@ $("saveNote").addEventListener("click",()=>{
 $("cancelNote").addEventListener("click",()=>{$("noteDialog").close();noteTarget=null;});
 $("search").addEventListener("input",render);
 document.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-mood]").forEach(x=>x.classList.toggle("active",x===b));let mood=b.dataset.mood;let list=[...moodLines[mood].map(cleanAdvice),...extraMoodLines[mood]];let entry=cyclePick("areola_advice_cycle_"+mood,list);showMessage(entry,cyclePick("areola_song_cycle_"+mood,[...moodSongs[mood],...songs]));});
-render();
+render();renderCalendar();renderGoals();renderActivity();
 </script>
 <script>
 (function(){
